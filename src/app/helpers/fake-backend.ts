@@ -2,11 +2,13 @@ import { Http, BaseRequestOptions, Response, ResponseOptions, RequestMethod } fr
 import { MockBackend, MockConnection } from '@angular/http/testing';
 
 export function fakeBackendFactory(
-    backend: MockBackend, 
-    options: BaseRequestOptions) {
-        
-  let token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6Ik1vc2ggSGFtZWRhbmkiLCJhZG1pbiI6dHJ1ZX0.iy8az1ZDe-_hS8GLDKsQKgPHvWpHl0zkQBqy1QIPOkA';
-    
+  backend: MockBackend,
+  options: BaseRequestOptions) {
+
+  // Use jwt.io to decode the token
+  let adminToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IlZhcnVuIEd1cHRhIiwiYWRtaW4iOnRydWV9.jK-50-hJuXRIQCy8tgofON5coaWEv0zVI4snxCoOBlQ'; // admin user
+  let standardToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6Ik1vc2ggSGFtZWRhbmkiLCJhZG1pbiI6ZmFsc2V9.oEyti9UbZt78ejCXw9Ocv20zoqXp6ZWNMXDI_b6oICk'; // standard user
+
   backend.connections.subscribe((connection: MockConnection) => {
     // We are using the setTimeout() function to simulate an 
     // asynchronous call to the server that takes 1 second. 
@@ -18,13 +20,21 @@ export function fakeBackendFactory(
         connection.request.method === RequestMethod.Post) {
         let body = JSON.parse(connection.request.getBody());
 
-        if (body.email === 'mosh@domain.com' && body.password === '1234') {
+        if (body.email === 'varun@domain.com' && body.password === '1234') {
           connection.mockRespond(new Response(
             new ResponseOptions({
               status: 200,
-              body: { token: token }
-           })));
-        } else {
+              body: { token: adminToken }
+            })));
+        }
+        else if (body.email === 'mosh@domain.com' && body.password === '1234') {
+          connection.mockRespond(new Response(
+            new ResponseOptions({
+              status: 200,
+              body: { token: standardToken }
+            })));
+        }
+        else {
           connection.mockRespond(new Response(
             new ResponseOptions({ status: 200 })
           ));
@@ -33,21 +43,21 @@ export function fakeBackendFactory(
 
 
 
-       // 
-       // Fake implementation of /api/orders
-       //
-       if (connection.request.url.endsWith('/api/orders') && 
-           connection.request.method === RequestMethod.Get) {
-         if (connection.request.headers.get('Authorization') === 'Bearer ' + token) {
-            connection.mockRespond(new Response(
-              new ResponseOptions({ status: 200, body: [1, 2, 3] })
-         ));
-       } else {
-           connection.mockRespond(new Response(
-             new ResponseOptions({ status: 401 })
-           ));
-       }
-    }
+      // 
+      // Fake implementation of /api/orders
+      //
+      if (connection.request.url.endsWith('/api/orders') &&
+        connection.request.method === RequestMethod.Get) {
+        if (connection.request.headers.get('Authorization') === 'Bearer ' + adminToken) {
+          connection.mockRespond(new Response(
+            new ResponseOptions({ status: 200, body: [1, 2, 3] })
+          ));
+        } else {
+          connection.mockRespond(new Response(
+            new ResponseOptions({ status: 401 })
+          ));
+        }
+      }
 
 
 
@@ -58,7 +68,7 @@ export function fakeBackendFactory(
 }
 
 export let fakeBackendProvider = {
-    provide: Http,
-    useFactory: fakeBackendFactory,
-    deps: [MockBackend, BaseRequestOptions]
+  provide: Http,
+  useFactory: fakeBackendFactory,
+  deps: [MockBackend, BaseRequestOptions]
 };

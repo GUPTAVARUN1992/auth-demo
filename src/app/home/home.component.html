@@ -1,10 +1,12 @@
-
 <h1>Home Page</h1>
-<p>
-  Welcome [NAME]
+<p *ngIf="authService.isLoggedIn()">
+  Welcome {{authService.loggedInUser?.name}}
+</p>
+<p *ngIf="!authService.isLoggedIn()">
+  Please login to view your profile.
 </p>
 <ul>
-  <li><a routerLink="/admin">Admin</a></li>
-  <li><a routerLink="/login">Login</a></li>
-  <li><a>Logout</a></li>
+  <li *ngIf="authService.isLoggedIn() && authService.loggedInUser?.admin"><a routerLink="/admin">Admin</a></li>
+  <li *ngIf="!authService.isLoggedIn()"><a routerLink="/login">Login</a></li>
+  <li *ngIf="authService.isLoggedIn()"><a (click)="authService.logout()">Logout</a></li>
 </ul>
